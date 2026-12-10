@@ -60,7 +60,11 @@ add_filter('rank_math/frontend/title', function ($title) {
 function get_custom_meta_description()
 {
     if (is_front_page() || is_home()) {
-        return 'A 21-room luxury retreat above Mulshi Lake';
+        return 'A private estate of twenty-one rooms above Mulshi Lake in the Sahyadris, about two hours from Pune.';
+    }
+
+    if (is_page('experiences') || is_page_template('template-experiences.blade.php')) {
+        return 'Farm walks, the lake below the estate, bonfires, stargazing and long afternoons by the pool. Everything optional, nothing compulsory.';
     }
 
     if (is_page('stays') || is_page_template('template-stays.blade.php')) {
@@ -69,6 +73,10 @@ function get_custom_meta_description()
 
     if (is_page('gatherings') || is_page_template('template-gathering.blade.php')) {
         return 'Take all twenty-one rooms for up to sixty guests';
+    }
+
+    if (is_page('know-before-you-go') || is_page_template('template-know-before-you-go.blade.php')) {
+        return 'Meal plans, food, Wi-Fi, power, children, the lake walk and what costs extra: the plain facts about staying at Satori, so nothing comes as a surprise.';
     }
 
     if (is_page('press') || is_page_template('template-press.blade.php')) {
@@ -92,6 +100,22 @@ add_filter('rank_math/frontend/description', function ($desc) {
     return $custom ?: $desc;
 }, 99);
 
+/**
+ * Keep link previews (Open Graph / Twitter cards) in step with the meta
+ * descriptions above, so shared links never contradict the page.
+ */
+foreach ([
+    'wpseo_opengraph_desc',
+    'wpseo_twitter_description',
+    'rank_math/opengraph/facebook/og_description',
+    'rank_math/opengraph/twitter/twitter_description',
+] as $hook) {
+    add_filter($hook, function ($desc) {
+        $custom = get_custom_meta_description();
+        return $custom ?: $desc;
+    }, 99);
+}
+
 add_action('wp_head', function () {
     if (!defined('WPSEO_VERSION') && !defined('RANK_MATH_VERSION')) {
         $desc = get_custom_meta_description();
@@ -100,3 +124,40 @@ add_action('wp_head', function () {
         }
     }
 }, 1);
+
+/**
+ * Permalink of a published page, or null if no published page has that slug.
+ *
+ * Use this for links to pages that may not exist yet, so no link on the
+ * site ever points at a 404. Results are cached per slug for the request.
+ */
+function published_page_url(string $slug): ?string
+{
+    static $cache = [];
+
+    if (!array_key_exists($slug, $cache)) {
+        $page = get_page_by_path($slug);
+        $cache[$slug] = ($page && $page->post_status === 'publish') ? (get_permalink($page) ?: null) : null;
+    }
+
+    return $cache[$slug];
+}
+
+/**
+ * /dining has no page of its own; send old links to the homepage.
+ *
+ * Only fires on a 404, so a real Dining page published later is never
+ * hijacked.
+ */
+add_action('template_redirect', function () {
+    if (!is_404()) {
+        return;
+    }
+
+    $path = wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+
+    if (in_array($path, ['/dining', '/dining/'], true)) {
+        wp_redirect(home_url('/'), 301);
+        exit;
+    }
+});
