@@ -9,7 +9,13 @@
   @php(wp_head())
 
   @vite(['resources/css/app.css', 'resources/js/app.js'])
-
+  <!-- GTM New tag -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M2BQC4JM"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+  </script>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LMKN2TGELE"></script>
   <script>
